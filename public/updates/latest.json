@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "builtAt": 1792345822052,
-  "version": "2.4.6",
+  "builtAt": 1793326862669,
+  "version": "2.4.7",
   "bundle": {
-    "url": "/updates/waypoint-1792345822052.zip",
-    "checksum": "18a21f2a9d2919a172254ff5c73b5751c4b91d08cd05d2a8e0b5c9d486f6a699"
+    "url": "/updates/waypoint-1793326862669.zip",
+    "checksum": "7871a85bbaefb9b56fb6e810c4f2e10089e5873591a341d148faec224e6fbc77"
   },
   "minNativeVersion": 2,
   "apk": {
@@ -13,5 +13,5 @@
     "url": "/downloads/waypoint.apk",
     "sha256": "fbcf11468fab816ab89ed9a48db0790cbd0b825da38d335576d2223901943f2f"
   },
-  "notes": "Everything you do shows at once: ticking, deleting, adding and typing no longer wait for the save, which happens in the background."
+  "notes": "A fresh, calmer look for the Waypoint website. Long imported task lines now split into a title and details."
 }
