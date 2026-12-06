@@ -190,3 +190,9 @@ Built, and running against a live Supabase project, the local guest store and Go
 6. **Android app** — Capacitor shell, signed release APK, background bundle updates and the in-app APK installer. Releasing it is covered in [`docs/mobile.md`](docs/mobile.md).
 
 Not built: a calendar view, templates, a daily note, tags and subtasks, a web clipper, local reminders, and voice dictation (under discussion).
+
+## License
+
+Copyright © 2026 Yudhvir Singh.
+
+Waypoint is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You may use, study, change and share it, but any copy you distribute or run as a network service, modified or not, must be released under the same license with its full source code.

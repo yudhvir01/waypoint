@@ -1,6 +1,7 @@
 {
   "name": "waypoint",
   "private": true,
+  "license": "AGPL-3.0-only",
   "version": "2.4.7",
   "type": "module",
   "scripts": {
