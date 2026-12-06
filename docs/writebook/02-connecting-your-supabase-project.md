@@ -48,8 +48,11 @@ needs and locks them down so only you can read or write your own data.
 
 You should see a success message. If you ever want to double-check it worked, open
 **Table Editor** — you should see `tracks`, `topics`, `tasks`, and `topic_counts`
-listed. It also creates a public `attachments` bucket (for images/audio you attach
-to a note), which shows up under **Storage**, not Table Editor.
+listed. It also creates a private `attachments` bucket (for images/audio you attach
+to a note), which shows up under **Storage**, not Table Editor. Only you can open
+your files: the app shows them through links that stop working after an hour.
+If you ran the script before December 2026, run it again: older versions made
+this bucket public, so anyone with a file's link could open it.
 
 The script is safe to run more than once, so if you update Waypoint later, just
 paste the newest version of the file in and run it again. It brings an existing

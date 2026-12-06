@@ -160,18 +160,18 @@ drop table if exists public.reminder_prefs;
 -- ---------------------------------------------------------------------
 -- Attachments — images and audio clips embedded in a note's body.
 --
--- Public bucket: an <img>/<audio> tag needs a URL it can just load, and
--- the app never has a session to spare for signing one on every render.
--- Every object still lives under a path stamped with its owner's user
--- id, and the write-side policies below only let you write under your
--- own — the public flag only affects *reads*, and the path segment is an
--- unguessable uuid, not a browsable listing.
+-- Private bucket: every object lives under a path stamped with its
+-- owner's user id, and the policies below only let you read, write and
+-- delete under your own. The app hands an <img>/<audio> tag a signed URL
+-- that expires after an hour, so a copied link stops working rather than
+-- exposing the file forever. Re-running this script on a project created
+-- when the bucket was public makes it private.
 -- ---------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'attachments',
   'attachments',
-  true,
+  false,
   26214400, -- 25 MiB
   array[
     'image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/svg+xml',
@@ -184,8 +184,8 @@ on conflict (id) do update
       allowed_mime_types = excluded.allowed_mime_types;
 
 -- Per-account ceiling on attachments: 2,000 files and 1 GiB. Reads
--- storage.objects as its owner, since no one has a SELECT policy on it;
--- the range on name (rather than foldername) lets the (bucket_id, name)
+-- storage.objects as its owner, so the count covers every file whatever
+-- the caller's own policies allow; the range on name (rather than foldername) lets the (bucket_id, name)
 -- index find just this person's files.
 create or replace function public.attachment_quota_ok()
 returns boolean
@@ -212,6 +212,13 @@ create policy "attachments_owner_write" on storage.objects
     and (storage.foldername(name))[1] = (select auth.uid())::text
     and public.attachment_quota_ok()
   );
+
+-- Signing a URL, listing a folder and removing a file all need SELECT,
+-- so without this one a person couldn't view or clean up their own files.
+drop policy if exists "attachments_owner_read" on storage.objects;
+create policy "attachments_owner_read" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'attachments' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 drop policy if exists "attachments_owner_delete" on storage.objects;
 create policy "attachments_owner_delete" on storage.objects

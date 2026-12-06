@@ -63,7 +63,7 @@ npm install
 ### 2. Create a Supabase project and run the setup script
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste in the contents of [`supabase/setup.sql`](./supabase/setup.sql), and run it. This creates every table the app needs (`tracks`, `topics`, `tasks`, `topic_counts`), the indexes and helper functions the app's queries rely on, a public `attachments` Storage bucket for note images/audio, and locks it all down with row-level security so only you can read or write your own data.
+2. Open **SQL Editor**, paste in the contents of [`supabase/setup.sql`](./supabase/setup.sql), and run it. This creates every table the app needs (`tracks`, `topics`, `tasks`, `topic_counts`), the indexes and helper functions the app's queries rely on, a private `attachments` Storage bucket for note images/audio (the app shows them through signed links that expire after an hour), and locks it all down with row-level security so only you can read or write your own data.
 
    The script is safe to re-run. **Already running an older Waypoint?** Re-run it after pulling — it migrates an existing database in place (adding ownership columns, indexes, maintained progress counters, and the `recurrence` and `confidence` columns and the `cards` and `focus_sessions` tables) without touching your rows. Repeating tasks, topic confidence, flashcards, the focus timer's log, Today's picks and waypoints need this re-run.
 3. Grab your **Project ID** (Settings → General) and **anon key** (Settings → API Keys).

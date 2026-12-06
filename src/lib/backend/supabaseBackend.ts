@@ -24,12 +24,15 @@ import {
   type UpdateTaskScheduleInput,
 } from "./types";
 
-// Everything a user uploads lives at <userId>/<file>, in the public
-// "attachments" bucket setup.sql creates. Storage RLS still restricts
-// writes to a user's own folder — see setup.sql — but reads go straight
-// through the bucket's public URL rather than the authenticated API, so
-// an <img>/<audio> tag can load one without carrying a session token.
+// Everything a user uploads lives at <userId>/<file>, in the private
+// "attachments" bucket setup.sql creates, where Storage RLS keeps reads
+// and writes to a user's own folder. An <img>/<audio> tag can't carry a
+// session token, so it gets a signed URL that works for an hour.
 const ATTACHMENTS_BUCKET = "attachments";
+const SIGNED_URL_SECONDS = 60 * 60;
+// A cached URL this close to expiring is signed again, so one handed to
+// an <img> doesn't run out before the image has loaded.
+const SIGNED_URL_MARGIN_MS = 5 * 60 * 1000;
 
 // Bounds a sidebar listing to something a runaway account can't turn into
 // a thousand-row response on every page load. See setup.sql's matching
@@ -74,6 +77,9 @@ export class SupabaseBackend implements Backend {
   readonly kind = "supabase" as const;
   private readonly client: SupabaseClient;
   private readonly userId: string;
+  // Signing is a request per attachment — cached so a note re-rendering
+  // doesn't ask again for every image while the last URL still works.
+  private readonly attachmentUrls = new Map<string, { url: string; expiresAt: number }>();
 
   constructor(client: SupabaseClient, userId: string) {
     this.client = client;
@@ -693,11 +699,20 @@ export class SupabaseBackend implements Backend {
     return { id: path, kind, name: file.name, contentType: file.type };
   }
 
-  // getPublicUrl only builds a URL string client-side — no request, so
-  // nothing to cache.
   async resolveAttachmentUrl(id: string): Promise<string> {
-    const { data } = this.client.storage.from(ATTACHMENTS_BUCKET).getPublicUrl(id);
-    return data.publicUrl;
+    const cached = this.attachmentUrls.get(id);
+    if (cached && cached.expiresAt - Date.now() > SIGNED_URL_MARGIN_MS) return cached.url;
+    const bucket = this.client.storage.from(ATTACHMENTS_BUCKET);
+    const { data, error } = await bucket.createSignedUrl(id, SIGNED_URL_SECONDS);
+    if (error || !data) {
+      // A project that hasn't re-run setup.sql since the bucket went
+      // private has no read policy to sign with, but its bucket is still
+      // public — so the public URL keeps its attachments showing until it
+      // does. Once the bucket is private that URL just fails to load.
+      return bucket.getPublicUrl(id).data.publicUrl;
+    }
+    this.attachmentUrls.set(id, { url: data.signedUrl, expiresAt: Date.now() + SIGNED_URL_SECONDS * 1000 });
+    return data.signedUrl;
   }
 
   // One LIKE per id rather than pulling every note body down: there are
@@ -743,6 +758,7 @@ export class SupabaseBackend implements Backend {
   async deleteAttachment(id: string): Promise<void> {
     const { error } = await this.client.storage.from(ATTACHMENTS_BUCKET).remove([id]);
     if (error) throw error;
+    this.attachmentUrls.delete(id);
   }
 
   async trackProgress(): Promise<Map<string, TrackProgress>> {
