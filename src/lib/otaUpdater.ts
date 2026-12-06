@@ -139,11 +139,12 @@ async function downloadAndStage(manifest: UpdateManifest): Promise<{ version: st
   const { bundles } = await CapacitorUpdater.list();
   let bundle = bundles.find((b) => b.version === version && b.status !== "error");
   if (!bundle) {
-    bundle = await CapacitorUpdater.download({
-      url: manifest.bundle.url,
-      version,
-      checksum: manifest.bundle.checksum,
-    });
+    const { signed } = manifest.bundle;
+    bundle = await CapacitorUpdater.download(
+      signed
+        ? { url: signed.url, version, checksum: signed.checksum, sessionKey: signed.sessionKey }
+        : { url: manifest.bundle.url, version, checksum: manifest.bundle.checksum },
+    );
   }
   // "next" = used from the next launch. It never reloads the screen under
   // someone who is in the middle of writing a note.

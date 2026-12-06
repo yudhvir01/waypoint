@@ -14,7 +14,15 @@ export interface UpdateManifest {
   // bundle's own BUILD_TIME means "update".
   builtAt: number;
   version: string;
-  bundle: { url: string; checksum: string };
+  bundle: {
+    url: string;
+    checksum: string;
+    // The same bundle encrypted and signed with the release key, for an app
+    // built with its public key, which refuses any bundle without a valid
+    // signature. It sits beside the plain one, which older apps keep
+    // using: they reject a whole manifest whose checksum isn't hex.
+    signed: { url: string; checksum: string; sessionKey: string } | null;
+  };
   // The lowest native build (Android versionCode) the bundle runs on.
   minNativeVersion: number;
   // The newest APK on offer, if any.
@@ -57,6 +65,18 @@ export function parseManifest(raw: unknown, baseUrl: string): UpdateManifest | n
   const checksum = bundle && typeof bundle.checksum === "string" ? bundle.checksum : null;
   if (!bundleUrl || !checksum || !SHA256.test(checksum)) return null;
 
+  // A malformed signed entry only drops itself: the app then falls back to
+  // the plain bundle, which a signing build refuses on its own.
+  let signed: UpdateManifest["bundle"]["signed"] = null;
+  const rawSigned = obj(bundle.signed);
+  if (rawSigned) {
+    const url = sameOriginUrl(rawSigned.url, baseUrl);
+    const { checksum: signedChecksum, sessionKey } = rawSigned;
+    if (url && typeof signedChecksum === "string" && signedChecksum && typeof sessionKey === "string" && sessionKey) {
+      signed = { url, checksum: signedChecksum, sessionKey };
+    }
+  }
+
   const minNative = o.minNativeVersion;
   if (typeof minNative !== "number" || !Number.isInteger(minNative) || minNative < 0) return null;
 
@@ -80,7 +100,7 @@ export function parseManifest(raw: unknown, baseUrl: string): UpdateManifest | n
     schema: 1,
     builtAt,
     version: typeof o.version === "string" ? o.version : String(builtAt),
-    bundle: { url: bundleUrl, checksum: checksum.toLowerCase() },
+    bundle: { url: bundleUrl, checksum: checksum.toLowerCase(), signed },
     minNativeVersion: minNative,
     apk,
     notes: typeof o.notes === "string" && o.notes.trim() ? o.notes.trim() : null,
